@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Augmented Underwriter Dashboard - LendFlow AI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .risk-indicator {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .approval-indicator {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .decline-indicator {
+            background: linear-gradient(135deg, #fc466b 0%, #3f5efb 100%);
+        }
+        .warning-indicator {
+            background: linear-gradient(135deg, #fdbb2d 0%, #22c1c3 100%);
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .risk-flag-critical { border-left: 5px solid #dc2626; }
+        .risk-flag-high { border-left: 5px solid #ea580c; }
+        .risk-flag-medium { border-left: 5px solid #ca8a04; }
+        .risk-flag-low { border-left: 5px solid #16a34a; }
+        
+        .animate-pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div x-data="underwriterDashboard()" x-init="init()" class="container mx-auto px-4 py-6">
+        
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-robot text-blue-600 mr-3"></i>
+                        Augmented Underwriter
+                    </h1>
+                    <p class="text-gray-600 text-lg">AI-Powered Decision Support for Human Underwriters</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-sm text-gray-500" x-text="currentTime"></div>
+                    <div class="flex items-center space-x-2 mt-2">
+                        <div class="h-2 w-2 bg-green-400 rounded-full animate-pulse"></div>
+                        <span class="text-sm text-gray-600">AI System Active</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Application Overview -->
+        <div class="mb-8" x-show="currentApplication" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        <i class="fas fa-file-alt text-blue-600 mr-2"></i>
+                        Application Analysis
+                    </h2>
+                    <div class="flex items-center space-x-4">
+                        <span class="px-3 py-1 rounded-full text-sm font-medium" 
+                              :class="getStatusColor(currentApplication.status)">
+                            <i class="fas fa-circle mr-1"></i>
+                            <span x-text="currentApplication.status || 'Processing'"></span>
+                        </span>
+                        <button @click="refreshAnalysis()" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-sync-alt mr-2"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Applicant Summary -->
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">Applicant Profile</h3>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Name:</span>
+                                <span class="font-medium" x-text="currentApplication.applicant_name"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Credit Score:</span>
+                                <span class="font-medium" x-text="currentApplication.credit_score"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Requested Amount:</span>
+                                <span class="font-medium" x-text="formatCurrency(currentApplication.requested_amount)"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">DTI Ratio:</span>
+                                <span class="font-medium" x-text="formatPercentage(currentApplication.dti_ratio)"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Risk Score -->
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">Risk Assessment</h3>
+                        <div class="text-center">
+                            <div class="relative w-24 h-24 mx-auto mb-3">
+                                <canvas id="riskGauge" width="96" height="96"></canvas>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <span class="text-2xl font-bold" x-text="Math.round(currentApplication.risk_score)"></span>
+                                </div>
+                            </div>
+                            <div class="text-sm">
+                                <span class="text-gray-600">Risk Level: </span>
+                                <span class="font-medium" :class="getRiskLevelColor(currentApplication.risk_score)" 
+                                      x-text="getRiskLevel(currentApplication.risk_score)"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- AI Recommendation -->
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">AI Recommendation</h3>
+                        <div class="text-center">
+                            <div class="w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center"
+                                 :class="getRecommendationIcon(currentApplication.recommendation).bgClass">
+                                <i :class="getRecommendationIcon(currentApplication.recommendation).iconClass"></i>
+                            </div>
+                            <div class="text-lg font-semibold mb-1" x-text="currentApplication.recommendation"></div>
+                            <div class="text-sm text-gray-600">
+                                Confidence: <span x-text="formatPercentage(currentApplication.confidence)"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Risk Flags Section -->
+        <div class="mb-8" x-show="riskFlags.length > 0" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        <i class="fas fa-exclamation-triangle text-yellow-600 mr-2"></i>
+                        Risk Flags & Alerts
+                    </h2>
+                    <div class="text-sm text-gray-600">
+                        <span x-text="riskFlags.length"></span> flags identified
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <template x-for="flag in riskFlags" :key="flag.id">
+                        <div class="bg-white rounded-lg p-4 shadow-md" 
+                             :class="`risk-flag-${flag.severity}`">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex items-center">
+                                    <i :class="getRiskIcon(flag.severity)" class="mr-2"></i>
+                                    <h4 class="font-semibold text-gray-800" x-text="flag.title"></h4>
+                                </div>
+                                <span class="px-2 py-1 rounded text-xs font-medium"
+                                      :class="getSeverityColor(flag.severity)" 
+                                      x-text="flag.severity.toUpperCase()"></span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-3" x-text="flag.description"></p>
+                            <div class="flex items-center justify-between text-xs text-gray-500">
+                                <span>Source: <span x-text="flag.data_source"></span></span>
+                                <span>Confidence: <span x-text="formatPercentage(flag.confidence)"></span></span>
+                            </div>
+                            <div class="mt-2 flex items-center space-x-2">
+                                <button @click="drillDown(flag)" 
+                                        class="text-blue-600 hover:text-blue-800 text-xs">
+                                    <i class="fas fa-search-plus mr-1"></i>Drill Down
+                                </button>
+                                <button @click="overrideFlag(flag)" 
+                                        class="text-orange-600 hover:text-orange-800 text-xs"
+                                        x-show="flag.severity !== 'critical'">
+                                    <i class="fas fa-user-edit mr-1"></i>Override
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Decision Support Section -->
+        <div class="mb-8" x-show="currentApplication" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        <i class="fas fa-brain text-purple-600 mr-2"></i>
+                        Decision Support & Justification
+                    </h2>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Primary Factors -->
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">
+                            <i class="fas fa-list-ul text-blue-600 mr-2"></i>
+                            Primary Decision Factors
+                        </h3>
+                        <ul class="space-y-2">
+                            <template x-for="factor in primaryFactors" :key="factor">
+                                <li class="flex items-start">
+                                    <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                                    <span class="text-sm text-gray-700" x-text="factor"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                    
+                    <!-- Supporting Evidence -->
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">
+                            <i class="fas fa-balance-scale text-green-600 mr-2"></i>
+                            Supporting Evidence
+                        </h3>
+                        <ul class="space-y-2">
+                            <template x-for="evidence in supportingEvidence" :key="evidence">
+                                <li class="flex items-start">
+                                    <i class="fas fa-plus-circle text-blue-500 mr-2 mt-1"></i>
+                                    <span class="text-sm text-gray-700" x-text="evidence"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Suggested Conditions -->
+                <div class="mt-6" x-show="suggestedConditions.length > 0">
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">
+                            <i class="fas fa-clipboard-list text-orange-600 mr-2"></i>
+                            Suggested Conditions
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            <template x-for="condition in suggestedConditions" :key="condition">
+                                <div class="flex items-center">
+                                    <input type="checkbox" class="mr-2" checked>
+                                    <span class="text-sm text-gray-700" x-text="condition"></span>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="mt-3 flex items-center space-x-2">
+                            <button class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+                                <i class="fas fa-plus mr-1"></i>Add Condition
+                            </button>
+                            <button class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded text-sm">
+                                <i class="fas fa-edit mr-1"></i>Modify
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Next Actions -->
+        <div class="mb-8" x-show="nextActions.length > 0" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-tasks text-indigo-600 mr-2"></i>
+                    Recommended Next Actions
+                </h2>
+                
+                <div class="space-y-3">
+                    <template x-for="(action, index) in nextActions" :key="index">
+                        <div class="bg-white rounded-lg p-4 shadow-md flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center mr-3">
+                                    <span class="text-indigo-600 font-semibold text-sm" x-text="index + 1"></span>
+                                </div>
+                                <span class="text-gray-700" x-text="action"></span>
+                            </div>
+                            <button class="text-indigo-600 hover:text-indigo-800">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Human Override Section -->
+        <div class="mb-8" x-show="currentApplication" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        <i class="fas fa-user-cog text-green-600 mr-2"></i>
+                        Human Override & Final Decision
+                    </h2>
+                    <div class="text-sm text-gray-600">
+                        Final authority rests with human underwriter
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Override Options -->
+                    <div class="lg:col-span-2 bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">Override Decision</h3>
+                        <div class="space-y-3">
+                            <template x-for="option in overrideOptions" :key="option.value">
+                                <label class="flex items-center p-2 border rounded-lg hover:bg-gray-50 cursor-pointer">
+                                    <input type="radio" name="override" :value="option.value" x-model="selectedOverride" class="mr-3">
+                                    <div>
+                                        <div class="font-medium" x-text="option.label"></div>
+                                        <div class="text-sm text-gray-600" x-show="option.requires_justification">
+                                            Requires written justification
+                                        </div>
+                                    </div>
+                                </label>
+                            </template>
+                        </div>
+                        
+                        <div class="mt-4" x-show="selectedOverride && needsJustification(selectedOverride)">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Justification Required
+                            </label>
+                            <textarea class="w-full p-2 border rounded-lg" rows="3" 
+                                      placeholder="Provide detailed justification for your override decision..."
+                                      x-model="overrideJustification"></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">Final Actions</h3>
+                        <div class="space-y-2">
+                            <button @click="submitDecision('approve')" 
+                                    class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-check mr-2"></i>Approve
+                            </button>
+                            <button @click="submitDecision('approve_with_conditions')" 
+                                    class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-clipboard-check mr-2"></i>Approve with Conditions
+                            </button>
+                            <button @click="submitDecision('decline')" 
+                                    class="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-times mr-2"></i>Decline
+                            </button>
+                            <button @click="escalateToSenior()" 
+                                    class="w-full bg-orange-600 hover:bg-orange-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-level-up-alt mr-2"></i>Escalate to Senior
+                            </button>
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t">
+                            <button @click="requestMoreInfo()" 
+                                    class="w-full bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-info-circle mr-2"></i>Request More Info
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit Trail -->
+        <div class="mb-8" x-show="auditTrail.length > 0" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-history text-gray-600 mr-2"></i>
+                    Audit Trail & Decision History
+                </h2>
+                
+                <div class="bg-white rounded-lg p-4 shadow-md">
+                    <div class="space-y-3">
+                        <template x-for="event in auditTrail" :key="event.timestamp">
+                            <div class="flex items-start">
+                                <div class="w-2 h-2 bg-blue-500 rounded-full mt-2 mr-3"></div>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-medium text-gray-800" x-text="event.phase"></span>
+                                        <span class="text-xs text-gray-500" x-text="formatTimestamp(event.timestamp)"></span>
+                                    </div>
+                                    <p class="text-sm text-gray-600" x-text="event.details"></p>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function underwriterDashboard() {
+            return {
+                currentTime: '',
+                currentApplication: null,
+                riskFlags: [],
+                primaryFactors: [],
+                supportingEvidence: [],
+                suggestedConditions: [],
+                nextActions: [],
+                auditTrail: [],
+                selectedOverride: '',
+                overrideJustification: '',
+                overrideOptions: [
+                    { value: 'approve', label: 'Override to Approve', requires_justification: true },
+                    { value: 'decline', label: 'Override to Decline', requires_justification: true },
+                    { value: 'refer', label: 'Refer to Senior Underwriter', requires_justification: false },
+                    { value: 'request_more_info', label: 'Request Additional Information', requires_justification: false }
+                ],
+                
+                init() {
+                    this.updateTime();
+                    setInterval(() => this.updateTime(), 1000);
+                    this.loadMockData();
+                    this.initializeRiskGauge();
+                },
+                
+                updateTime() {
+                    this.currentTime = new Date().toLocaleString();
+                },
+                
+                loadMockData() {
+                    // Mock data for demonstration
+                    this.currentApplication = {
+                        application_id: 'APP-2024-001',
+                        applicant_name: 'Sarah Chen',
+                        credit_score: 720,
+                        requested_amount: 450000,
+                        dti_ratio: 0.35,
+                        risk_score: 25,
+                        recommendation: 'Approve with Conditions',
+                        confidence: 0.85,
+                        status: 'Under Review'
+                    };
+                    
+                    this.riskFlags = [
+                        {
+                            id: 'dti_elevated',
+                            category: 'financial_risk',
+                            severity: 'medium',
+                            title: 'Elevated Debt-to-Income Ratio',
+                            description: 'DTI ratio of 35% is elevated and warrants monitoring',
+                            data_source: 'financial_analysis',
+                            confidence: 0.90
+                        },
+                        {
+                            id: 'employment_stability',
+                            category: 'employment_risk',
+                            severity: 'low',
+                            title: 'Recent Job Change',
+                            description: 'Applicant changed jobs 8 months ago',
+                            data_source: 'employment_verification',
+                            confidence: 0.75
+                        }
+                    ];
+                    
+                    this.primaryFactors = [
+                        'Good credit score demonstrates strong creditworthiness',
+                        'Stable employment history with consistent income growth',
+                        'Adequate liquid assets for down payment and reserves'
+                    ];
+                    
+                    this.supportingEvidence = [
+                        'No late payments in the last 24 months',
+                        'Low credit utilization ratio (15%)',
+                        'Strong debt service coverage ratio'
+                    ];
+                    
+                    this.suggestedConditions = [
+                        'Provide additional employment verification documentation',
+                        'Maintain DTI ratio below 40% throughout loan term',
+                        'Submit updated financial statements quarterly'
+                    ];
+                    
+                    this.nextActions = [
+                        'Review employment verification documents',
+                        'Verify income stability with HR department',
+                        'Schedule follow-up call with applicant',
+                        'Prepare conditional approval letter'
+                    ];
+                    
+                    this.auditTrail = [
+                        {
+                            timestamp: new Date().toISOString(),
+                            phase: 'data_synthesis',
+                            details: 'Successfully aggregated and normalized application data',
+                            status: 'completed'
+                        },
+                        {
+                            timestamp: new Date(Date.now() - 60000).toISOString(),
+                            phase: 'risk_analysis',
+                            details: 'Identified 2 risk flags, composite score: 25',
+                            status: 'completed'
+                        }
+                    ];
+                },
+                
+                initializeRiskGauge() {
+                    this.$nextTick(() => {
+                        const canvas = document.getElementById('riskGauge');
+                        if (canvas) {
+                            const ctx = canvas.getContext('2d');
+                            const riskScore = this.currentApplication?.risk_score || 0;
+                            
+                            // Draw risk gauge
+                            ctx.clearRect(0, 0, 96, 96);
+                            
+                            // Background circle
+                            ctx.beginPath();
+                            ctx.arc(48, 48, 35, 0, 2 * Math.PI);
+                            ctx.strokeStyle = '#e5e7eb';
+                            ctx.lineWidth = 6;
+                            ctx.stroke();
+                            
+                            // Risk score arc
+                            const angle = (riskScore / 100) * 2 * Math.PI;
+                            ctx.beginPath();
+                            ctx.arc(48, 48, 35, -Math.PI/2, -Math.PI/2 + angle);
+                            ctx.strokeStyle = this.getRiskScoreColor(riskScore);
+                            ctx.lineWidth = 6;
+                            ctx.stroke();
+                        }
+                    });
+                },
+                
+                // Utility methods
+                formatCurrency(amount) {
+                    return new Intl.NumberFormat('en-US', {
+                        style: 'currency',
+                        currency: 'USD',
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0
+                    }).format(amount);
+                },
+                
+                formatPercentage(value) {
+                    return (value * 100).toFixed(1) + '%';
+                },
+                
+                formatTimestamp(timestamp) {
+                    return new Date(timestamp).toLocaleTimeString();
+                },
+                
+                getStatusColor(status) {
+                    const colors = {
+                        'Under Review': 'bg-yellow-100 text-yellow-800',
+                        'Approved': 'bg-green-100 text-green-800',
+                        'Declined': 'bg-red-100 text-red-800',
+                        'Processing': 'bg-blue-100 text-blue-800'
+                    };
+                    return colors[status] || 'bg-gray-100 text-gray-800';
+                },
+                
+                getRiskLevel(score) {
+                    if (score < 25) return 'Low Risk';
+                    if (score < 50) return 'Medium Risk';
+                    if (score < 75) return 'High Risk';
+                    return 'Critical Risk';
+                },
+                
+                getRiskLevelColor(score) {
+                    if (score < 25) return 'text-green-600';
+                    if (score < 50) return 'text-yellow-600';
+                    if (score < 75) return 'text-orange-600';
+                    return 'text-red-600';
+                },
+                
+                getRiskScoreColor(score) {
+                    if (score < 25) return '#10b981';
+                    if (score < 50) return '#f59e0b';
+                    if (score < 75) return '#f97316';
+                    return '#ef4444';
+                },
+                
+                getRecommendationIcon(recommendation) {
+                    const icons = {
+                        'Approve': { iconClass: 'fas fa-check text-white text-2xl', bgClass: 'approval-indicator' },
+                        'Decline': { iconClass: 'fas fa-times text-white text-2xl', bgClass: 'decline-indicator' },
+                        'Approve with Conditions': { iconClass: 'fas fa-clipboard-check text-white text-2xl', bgClass: 'warning-indicator' },
+                        'Refer for Review': { iconClass: 'fas fa-eye text-white text-2xl', bgClass: 'risk-indicator' }
+                    };
+                    return icons[recommendation] || { iconClass: 'fas fa-question text-white text-2xl', bgClass: 'risk-indicator' };
+                },
+                
+                getRiskIcon(severity) {
+                    const icons = {
+                        'critical': 'fas fa-exclamation-triangle text-red-600',
+                        'high': 'fas fa-exclamation-circle text-orange-600',
+                        'medium': 'fas fa-exclamation text-yellow-600',
+                        'low': 'fas fa-info-circle text-blue-600'
+                    };
+                    return icons[severity] || 'fas fa-info-circle text-gray-600';
+                },
+                
+                getSeverityColor(severity) {
+                    const colors = {
+                        'critical': 'bg-red-100 text-red-800',
+                        'high': 'bg-orange-100 text-orange-800',
+                        'medium': 'bg-yellow-100 text-yellow-800',
+                        'low': 'bg-blue-100 text-blue-800'
+                    };
+                    return colors[severity] || 'bg-gray-100 text-gray-800';
+                },
+                
+                needsJustification(override) {
+                    const option = this.overrideOptions.find(opt => opt.value === override);
+                    return option?.requires_justification || false;
+                },
+                
+                // Action methods
+                refreshAnalysis() {
+                    console.log('Refreshing analysis...');
+                    // Implement refresh logic
+                },
+                
+                drillDown(flag) {
+                    console.log('Drilling down into flag:', flag);
+                    // Implement drill-down functionality
+                },
+                
+                overrideFlag(flag) {
+                    console.log('Override flag:', flag);
+                    // Implement flag override functionality
+                },
+                
+                submitDecision(decision) {
+                    console.log('Submitting decision:', decision);
+                    // Implement decision submission
+                },
+                
+                escalateToSenior() {
+                    console.log('Escalating to senior underwriter');
+                    // Implement escalation logic
+                },
+                
+                requestMoreInfo() {
+                    console.log('Requesting more information');
+                    // Implement request more info logic
+                }
+            }
+        }
+    </script>
+</body>
+</html> 

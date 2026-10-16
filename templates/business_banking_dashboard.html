@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Banking Augmented Underwriter - LendFlow AI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .risk-indicator {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .approval-indicator {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .decline-indicator {
+            background: linear-gradient(135deg, #fc466b 0%, #3f5efb 100%);
+        }
+        .warning-indicator {
+            background: linear-gradient(135deg, #fdbb2d 0%, #22c1c3 100%);
+        }
+        .business-gradient {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+        }
+        .industry-tech { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+        .industry-manufacturing { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+        .industry-retail { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .industry-construction { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+        .industry-services { background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .risk-flag-critical { border-left: 5px solid #dc2626; }
+        .risk-flag-high { border-left: 5px solid #ea580c; }
+        .risk-flag-medium { border-left: 5px solid #ca8a04; }
+        .risk-flag-low { border-left: 5px solid #16a34a; }
+        
+        .animate-pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        .financial-metric {
+            transition: all 0.3s ease;
+        }
+        
+        .financial-metric:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div x-data="businessBankingDashboard()" x-init="init()" class="container mx-auto px-4 py-6">
+        
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-building text-blue-600 mr-3"></i>
+                        Business Banking Augmented Underwriter Agent
+                    </h1>
+                    <p class="text-gray-600 text-lg">AI that enhances human underwriter capabilities rather than replacing</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-sm text-gray-500" x-text="currentTime"></div>
+                    <div class="flex items-center space-x-2 mt-2">
+                        <div class="h-2 w-2 bg-green-400 rounded-full animate-pulse"></div>
+                        <span class="text-sm text-gray-600">Commercial AI Active</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Application Input Section -->
+        <div class="mb-8">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        <i class="fas fa-upload text-blue-600 mr-2"></i>
+                        Business Loan Application Analysis
+                    </h2>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Application ID</label>
+                        <input type="text" x-model="applicationId" 
+                               placeholder="Enter Application ID (e.g., BIZ-789012)"
+                               class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="flex items-end">
+                        <button @click="analyzeApplication()" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition-colors">
+                            <i class="fas fa-search mr-2"></i>Analyze Application
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Business Analysis Results -->
+        <div class="mb-8" x-show="analysisData" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        <i class="fas fa-chart-line text-blue-600 mr-2"></i>
+                        Business Analysis Results
+                    </h2>
+                    <div class="flex items-center space-x-4">
+                        <span class="px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                            <i class="fas fa-circle mr-1"></i>Analysis Complete
+                        </span>
+                        <span class="text-sm text-gray-600" x-text="analysisData?.timestamp"></span>
+                    </div>
+                </div>
+                
+                <!-- Key Metrics Overview -->
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+                    <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                        <div class="text-2xl font-bold text-blue-600 mb-1" x-text="analysisData?.insights?.overall_risk_score"></div>
+                        <div class="text-xs text-gray-600">Risk Score</div>
+                        <div class="text-xs mt-1" :class="getRiskScoreColor(analysisData?.insights?.overall_risk_score)" 
+                             x-text="getRiskLevel(analysisData?.insights?.overall_risk_score)"></div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                        <div class="text-2xl font-bold text-green-600 mb-1" 
+                             x-text="analysisData?.insights?.financial_metrics?.debt_service_coverage?.toFixed(2) + 'x'"></div>
+                        <div class="text-xs text-gray-600">DSCR</div>
+                        <div class="text-xs mt-1 text-green-600">
+                            <i class="fas fa-arrow-up"></i> Strong
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                        <div class="text-2xl font-bold text-purple-600 mb-1" 
+                             x-text="formatCurrency(analysisData?.insights?.recommendation?.recommended_amount)"></div>
+                        <div class="text-xs text-gray-600">Recommended Amount</div>
+                        <div class="text-xs mt-1" 
+                             x-text="analysisData?.insights?.recommendation?.recommended_rate + '%'"></div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                        <div class="text-2xl font-bold mb-1" 
+                             :class="getDecisionColor(analysisData?.insights?.recommendation?.decision)"
+                             x-text="analysisData?.insights?.recommendation?.decision?.replace('_', ' ')?.toUpperCase()"></div>
+                        <div class="text-xs text-gray-600">AI Decision</div>
+                        <div class="text-xs mt-1" 
+                             x-text="Math.round(analysisData?.insights?.recommendation?.confidence_score * 100) + '% confidence'"></div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                        <div class="text-2xl font-bold text-orange-600 mb-1" 
+                             x-text="analysisData?.insights?.operational_assessment?.management_experience + ' yrs'"></div>
+                        <div class="text-xs text-gray-600">Management Experience</div>
+                        <div class="text-xs mt-1" 
+                             x-text="analysisData?.insights?.operational_assessment?.management_depth"></div>
+                    </div>
+                </div>
+                
+                <!-- Detailed Recommendation -->
+                <div class="bg-white rounded-lg p-6 shadow-md mb-6" x-show="analysisData?.insights?.recommendation">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">
+                        <i class="fas fa-lightbulb text-yellow-600 mr-2"></i>AI Recommendation Details
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Loan Terms -->
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-3">Recommended Terms</h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Amount:</span>
+                                    <span class="font-medium" x-text="formatCurrency(analysisData?.insights?.recommendation?.recommended_amount)"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Rate:</span>
+                                    <span class="font-medium" x-text="analysisData?.insights?.recommendation?.recommended_rate + '%'"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Term:</span>
+                                    <span class="font-medium" x-text="analysisData?.insights?.recommendation?.recommended_term + ' months'"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Review:</span>
+                                    <span class="font-medium" x-text="analysisData?.insights?.recommendation?.review_frequency"></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Approval Rationale -->
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-3">Approval Rationale</h4>
+                            <ul class="text-sm space-y-1">
+                                <template x-for="reason in analysisData?.insights?.recommendation?.approval_rationale" :key="reason">
+                                    <li class="flex items-start">
+                                        <i class="fas fa-check text-green-600 mr-2 mt-0.5 text-xs"></i>
+                                        <span x-text="reason"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                        
+                        <!-- Risk Mitigation -->
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-3">Risk Mitigation</h4>
+                            <ul class="text-sm space-y-1">
+                                <template x-for="measure in analysisData?.insights?.recommendation?.risk_mitigation" :key="measure">
+                                    <li class="flex items-start">
+                                        <i class="fas fa-shield-alt text-blue-600 mr-2 mt-0.5 text-xs"></i>
+                                        <span x-text="measure"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <!-- Collateral Requirements -->
+                    <div class="mt-6 pt-6 border-t">
+                        <h4 class="font-semibold text-gray-700 mb-3">Collateral & Reporting Requirements</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h5 class="text-sm font-medium text-gray-600 mb-2">Collateral Requirements:</h5>
+                                <ul class="text-sm space-y-1">
+                                    <template x-for="req in analysisData?.insights?.recommendation?.collateral_requirements" :key="req">
+                                        <li class="flex items-start">
+                                            <i class="fas fa-certificate text-amber-600 mr-2 mt-0.5 text-xs"></i>
+                                            <span x-text="req"></span>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                            <div>
+                                <h5 class="text-sm font-medium text-gray-600 mb-2">Reporting Requirements:</h5>
+                                <ul class="text-sm space-y-1">
+                                    <template x-for="req in analysisData?.insights?.recommendation?.reporting_requirements" :key="req">
+                                        <li class="flex items-start">
+                                            <i class="fas fa-file-alt text-blue-600 mr-2 mt-0.5 text-xs"></i>
+                                            <span x-text="req"></span>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Key Monitoring Metrics -->
+                    <div class="mt-6 pt-6 border-t">
+                        <h4 class="font-semibold text-gray-700 mb-3">Key Monitoring Metrics</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <template x-for="metric in analysisData?.insights?.recommendation?.key_monitoring_metrics" :key="metric">
+                                <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm" x-text="metric"></span>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comprehensive Financial Metrics -->
+        <div class="mb-8" x-show="analysisData?.insights?.financial_metrics" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-6">
+                    <i class="fas fa-calculator text-green-600 mr-2"></i>
+                    Comprehensive Financial Analysis
+                </h2>
+                
+                <!-- Liquidity Metrics -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">Liquidity & Cash Flow Metrics</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-blue-600 mb-1" 
+                                 x-text="analysisData?.insights?.financial_metrics?.current_ratio?.toFixed(2)"></div>
+                            <div class="text-xs text-gray-600">Current Ratio</div>
+                            <div class="text-xs mt-1" :class="getRatioColor(analysisData?.insights?.financial_metrics?.current_ratio, 1.2, 'higher')">
+                                <span x-text="getRatioStatus(analysisData?.insights?.financial_metrics?.current_ratio, 1.2, 'higher')"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-green-600 mb-1" 
+                                 x-text="analysisData?.insights?.financial_metrics?.quick_ratio?.toFixed(2)"></div>
+                            <div class="text-xs text-gray-600">Quick Ratio</div>
+                            <div class="text-xs mt-1" :class="getRatioColor(analysisData?.insights?.financial_metrics?.quick_ratio, 1.0, 'higher')">
+                                <span x-text="getRatioStatus(analysisData?.insights?.financial_metrics?.quick_ratio, 1.0, 'higher')"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-xl font-bold text-purple-600 mb-1" 
+                                 x-text="formatCurrency(analysisData?.insights?.financial_metrics?.working_capital)"></div>
+                            <div class="text-xs text-gray-600">Working Capital</div>
+                            <div class="text-xs mt-1 text-green-600">
+                                <i class="fas fa-arrow-up"></i> Positive
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-xl font-bold text-orange-600 mb-1" 
+                                 x-text="analysisData?.insights?.financial_metrics?.cash_conversion_cycle"></div>
+                            <div class="text-xs text-gray-600">Cash Conversion Cycle</div>
+                            <div class="text-xs mt-1 text-gray-600">days</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Profitability Metrics -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">Profitability Analysis</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-green-600 mb-1" 
+                                 x-text="formatPercentage(analysisData?.insights?.financial_metrics?.gross_margin)"></div>
+                            <div class="text-xs text-gray-600">Gross Margin</div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-blue-600 mb-1" 
+                                 x-text="formatPercentage(analysisData?.insights?.financial_metrics?.operating_margin)"></div>
+                            <div class="text-xs text-gray-600">Operating Margin</div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-purple-600 mb-1" 
+                                 x-text="formatPercentage(analysisData?.insights?.financial_metrics?.net_margin)"></div>
+                            <div class="text-xs text-gray-600">Net Margin</div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-teal-600 mb-1" 
+                                 x-text="analysisData?.insights?.financial_metrics?.industry_percentile + 'th'"></div>
+                            <div class="text-xs text-gray-600">Industry Percentile</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Leverage & Coverage Metrics -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">Leverage & Coverage Analysis</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-orange-600 mb-1" 
+                                 x-text="analysisData?.insights?.financial_metrics?.debt_to_equity?.toFixed(2)"></div>
+                            <div class="text-xs text-gray-600">Debt-to-Equity</div>
+                            <div class="text-xs mt-1" :class="getRatioColor(analysisData?.insights?.financial_metrics?.debt_to_equity, 1.0, 'lower')">
+                                <span x-text="getRatioStatus(analysisData?.insights?.financial_metrics?.debt_to_equity, 1.0, 'lower')"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-green-600 mb-1" 
+                                 x-text="analysisData?.insights?.financial_metrics?.debt_service_coverage?.toFixed(2) + 'x'"></div>
+                            <div class="text-xs text-gray-600">DSCR</div>
+                            <div class="text-xs mt-1" :class="getRatioColor(analysisData?.insights?.financial_metrics?.debt_service_coverage, 1.25, 'higher')">
+                                <span x-text="getRatioStatus(analysisData?.insights?.financial_metrics?.debt_service_coverage, 1.25, 'higher')"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-blue-600 mb-1" 
+                                 x-text="analysisData?.insights?.financial_metrics?.debt_to_ebitda?.toFixed(2)"></div>
+                            <div class="text-xs text-gray-600">Debt-to-EBITDA</div>
+                            <div class="text-xs mt-1" :class="getRatioColor(analysisData?.insights?.financial_metrics?.debt_to_ebitda, 3.0, 'lower')">
+                                <span x-text="getRatioStatus(analysisData?.insights?.financial_metrics?.debt_to_ebitda, 3.0, 'lower')"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-4 shadow-md text-center">
+                            <div class="text-2xl font-bold text-indigo-600 mb-1" 
+                                 x-text="analysisData?.insights?.financial_metrics?.asset_turnover?.toFixed(2)"></div>
+                            <div class="text-xs text-gray-600">Asset Turnover</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Cash Flow Analysis -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">
+                            <i class="fas fa-chart-area text-blue-600 mr-2"></i>
+                            12-Month Cash Flow Projection
+                        </h3>
+                        <div class="chart-container" style="position: relative; height: 300px; width: 100%;">
+                            <canvas id="cashFlowChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">
+                            <i class="fas fa-pie-chart text-purple-600 mr-2"></i>
+                            Revenue Composition
+                        </h3>
+                        <div class="chart-container" style="position: relative; height: 300px; width: 100%;">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Operational Assessment -->
+        <div class="mb-8" x-show="analysisData?.insights?.operational_assessment" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-6">
+                    <i class="fas fa-cogs text-orange-600 mr-2"></i>
+                    Business Operations Assessment
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Management Assessment -->
+                    <div class="bg-white rounded-lg p-6 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-4">
+                            <i class="fas fa-users text-blue-600 mr-2"></i>Management Team
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Experience:</span>
+                                <span class="font-medium" x-text="analysisData?.insights?.operational_assessment?.management_experience + ' years'"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Depth:</span>
+                                <span class="px-2 py-1 rounded text-xs font-medium"
+                                      :class="getQualityColor(analysisData?.insights?.operational_assessment?.management_depth)"
+                                      x-text="analysisData?.insights?.operational_assessment?.management_depth?.toUpperCase()"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Succession Planning:</span>
+                                <span :class="analysisData?.insights?.operational_assessment?.succession_planning ? 'text-green-600' : 'text-red-600'"
+                                      x-text="analysisData?.insights?.operational_assessment?.succession_planning ? 'Yes' : 'No'"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Key Person Risk:</span>
+                                <span class="px-2 py-1 rounded text-xs font-medium"
+                                      :class="getRiskColor(analysisData?.insights?.operational_assessment?.key_person_risk)"
+                                      x-text="analysisData?.insights?.operational_assessment?.key_person_risk?.toUpperCase()"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Business Model & Competition -->
+                    <div class="bg-white rounded-lg p-6 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-4">
+                            <i class="fas fa-chart-line text-green-600 mr-2"></i>Business Model
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Model Strength:</span>
+                                <span class="px-2 py-1 rounded text-xs font-medium"
+                                      :class="getQualityColor(analysisData?.insights?.operational_assessment?.business_model_strength)"
+                                      x-text="analysisData?.insights?.operational_assessment?.business_model_strength?.toUpperCase()"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Competitive Position:</span>
+                                <span class="px-2 py-1 rounded text-xs font-medium"
+                                      :class="getQualityColor(analysisData?.insights?.operational_assessment?.competitive_position)"
+                                      x-text="analysisData?.insights?.operational_assessment?.competitive_position?.toUpperCase()"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Customer Concentration:</span>
+                                <span class="font-medium" x-text="formatPercentage(analysisData?.insights?.operational_assessment?.customer_concentration)"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Supplier Concentration:</span>
+                                <span class="font-medium" x-text="formatPercentage(analysisData?.insights?.operational_assessment?.supplier_concentration)"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Industry & Market -->
+                    <div class="bg-white rounded-lg p-6 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-4">
+                            <i class="fas fa-industry text-purple-600 mr-2"></i>Industry Analysis
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Industry Outlook:</span>
+                                <span class="px-2 py-1 rounded text-xs font-medium"
+                                      :class="getOutlookColor(analysisData?.insights?.operational_assessment?.industry_outlook)"
+                                      x-text="analysisData?.insights?.operational_assessment?.industry_outlook?.toUpperCase()"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Industry Maturity:</span>
+                                <span class="font-medium" x-text="analysisData?.insights?.operational_assessment?.industry_maturity"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Regulatory Environment:</span>
+                                <span class="px-2 py-1 rounded text-xs font-medium"
+                                      :class="getQualityColor(analysisData?.insights?.operational_assessment?.regulatory_environment)"
+                                      x-text="analysisData?.insights?.operational_assessment?.regulatory_environment?.toUpperCase()"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Geographic Diversification:</span>
+                                <span class="font-medium" x-text="analysisData?.insights?.operational_assessment?.geographic_diversification"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Business Risk Flags Section -->
+        <div class="mb-8" x-show="riskFlags.length > 0" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        <i class="fas fa-flag text-red-600 mr-2"></i>
+                        Business Risk Flags & Alerts
+                    </h2>
+                    <div class="text-sm text-gray-600">
+                        <span x-text="riskFlags.length"></span> commercial risk factors identified
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <template x-for="flag in riskFlags" :key="flag.id">
+                        <div class="bg-white rounded-lg p-4 shadow-md" 
+                             :class="`risk-flag-${flag.severity}`">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex items-center">
+                                    <i :class="getRiskIcon(flag.severity)" class="mr-2"></i>
+                                    <h4 class="font-semibold text-gray-800" x-text="flag.title"></h4>
+                                </div>
+                                <span class="px-2 py-1 rounded text-xs font-medium"
+                                      :class="getSeverityColor(flag.severity)" 
+                                      x-text="flag.severity.toUpperCase()"></span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-3" x-text="flag.description"></p>
+                            <div class="flex items-center justify-between text-xs text-gray-500 mb-2">
+                                <span>Category: <span x-text="flag.category"></span></span>
+                                <span>Impact: <span x-text="formatCurrency(flag.financial_impact)"></span></span>
+                            </div>
+                            <div class="mt-2 flex items-center space-x-2">
+                                <button @click="drillDownBusiness(flag)" 
+                                        class="text-blue-600 hover:text-blue-800 text-xs">
+                                    <i class="fas fa-search-plus mr-1"></i>Business Analysis
+                                </button>
+                                <button @click="mitigateRisk(flag)" 
+                                        class="text-green-600 hover:text-green-800 text-xs">
+                                    <i class="fas fa-shield-alt mr-1"></i>Mitigation Plan
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Commercial Decision Support -->
+        <div class="mb-8" x-show="currentApplication" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-6">
+                    <i class="fas fa-handshake text-purple-600 mr-2"></i>
+                    Commercial Lending Decision Support
+                </h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Credit Structure Recommendations -->
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">
+                            <i class="fas fa-cogs text-blue-600 mr-2"></i>
+                            Structure Recommendations
+                        </h3>
+                        <div class="space-y-3">
+                            <template x-for="structure in structureRecommendations" :key="structure.type">
+                                <div class="border rounded-lg p-3">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-gray-800" x-text="structure.type"></h4>
+                                        <span class="px-2 py-1 rounded text-xs"
+                                              :class="getStructureColor(structure.suitability)"
+                                              x-text="structure.suitability"></span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mb-2" x-text="structure.description"></p>
+                                    <div class="text-xs text-gray-500">
+                                        <div>Rate: <span x-text="structure.rate_range"></span></div>
+                                        <div>Term: <span x-text="structure.term_range"></span></div>
+                                        <div>Collateral: <span x-text="structure.collateral_requirements"></span></div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                    
+                    <!-- Cross-selling Opportunities -->
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">
+                            <i class="fas fa-expand text-green-600 mr-2"></i>
+                            Cross-selling Opportunities
+                        </h3>
+                        <div class="space-y-2">
+                            <template x-for="opportunity in analysisData?.insights?.cross_sell_opportunities" :key="opportunity">
+                                <div class="flex items-center justify-between p-2 border rounded">
+                                    <div>
+                                        <div class="font-medium text-sm" x-text="opportunity"></div>
+                                        <div class="text-xs text-gray-600">Relationship expansion opportunity</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-sm font-bold text-green-600">High Priority</div>
+                                        <div class="text-xs text-gray-500">Commercial Banking</div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alternative Structures & Regulatory Considerations -->
+        <div class="mb-8" x-show="analysisData?.insights" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-6">
+                    <i class="fas fa-sitemap text-indigo-600 mr-2"></i>
+                    Alternative Structures & Regulatory Review
+                </h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Alternative Structures -->
+                    <div class="bg-white rounded-lg p-6 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-6">
+                            <i class="fas fa-project-diagram text-blue-600 mr-2"></i>
+                            Alternative Financing Structures
+                        </h3>
+                        
+                        <!-- When alternatives exist -->
+                        <div x-show="analysisData?.insights?.alternative_structures?.length > 0" class="space-y-4">
+                            <template x-for="structure in analysisData?.insights?.alternative_structures" :key="structure.type">
+                                <div class="border border-gray-200 rounded-xl p-5 hover:shadow-lg transition-all duration-300">
+                                    <!-- Header with structure type and recommendation level -->
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                                                <i class="fas fa-coins text-blue-600"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-semibold text-gray-800 text-lg" x-text="structure.type || 'Line of Credit'"></h4>
+                                                <p class="text-sm text-gray-500">Alternative financing option</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="px-3 py-1 bg-gradient-to-r from-blue-100 to-purple-100 text-blue-800 rounded-full text-sm font-medium">
+                                                Recommended
+                                            </span>
+                                            <div class="text-right">
+                                                <div class="text-sm font-semibold text-green-600">Cost Savings</div>
+                                                <div class="text-xs text-gray-500">vs Term Loan</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Description -->
+                                    <p class="text-gray-700 mb-4 leading-relaxed" x-text="structure.description || 'Flexible credit facility providing access to funds as needed, with interest charged only on amounts drawn.'"></p>
+                                    
+                                    <!-- Why This Alternative -->
+                                    <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                                        <h5 class="font-semibold text-amber-800 mb-2 flex items-center">
+                                            <i class="fas fa-lightbulb mr-2"></i>Why This Alternative?
+                                        </h5>
+                                        <ul class="text-sm text-amber-700 space-y-1">
+                                            <li class="flex items-start">
+                                                <i class="fas fa-chevron-right text-amber-600 mr-2 mt-1 text-xs"></i>
+                                                <span>Your business shows seasonal cash flow patterns - a line of credit provides flexibility during slower periods</span>
+                                            </li>
+                                            <li class="flex items-start">
+                                                <i class="fas fa-chevron-right text-amber-600 mr-2 mt-1 text-xs"></i>
+                                                <span>Strong DSCR of <span x-text="analysisData?.insights?.financial_metrics?.debt_service_coverage?.toFixed(2)"></span>x qualifies for favorable terms</span>
+                                            </li>
+                                            <li class="flex items-start">
+                                                <i class="fas fa-chevron-right text-amber-600 mr-2 mt-1 text-xs"></i>
+                                                <span>Lower interest costs - pay only on funds used vs. full loan amount</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <!-- Benefits & Requirements Grid -->
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <!-- Benefits -->
+                                        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                                            <h5 class="font-semibold text-green-800 mb-3 flex items-center">
+                                                <i class="fas fa-check-circle mr-2"></i>Key Benefits
+                                            </h5>
+                                            <ul class="space-y-2">
+                                                <template x-for="benefit in (structure.benefits || ['Flexible access to funds', 'Pay interest only on usage', 'Revolving credit facility'])" :key="benefit">
+                                                    <li class="flex items-start text-sm text-green-700">
+                                                        <i class="fas fa-plus text-green-600 mr-2 mt-1 text-xs"></i>
+                                                        <span x-text="benefit"></span>
+                                                    </li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                        
+                                        <!-- Requirements -->
+                                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                                            <h5 class="font-semibold text-blue-800 mb-3 flex items-center">
+                                                <i class="fas fa-clipboard-list mr-2"></i>Requirements
+                                            </h5>
+                                            <ul class="space-y-2">
+                                                <template x-for="requirement in (structure.requirements || ['Annual renewal', 'Monthly monitoring', 'Clean-up period'])" :key="requirement">
+                                                    <li class="flex items-start text-sm text-blue-700">
+                                                        <i class="fas fa-circle text-blue-600 mr-2 mt-1 text-xs"></i>
+                                                        <span x-text="requirement"></span>
+                                                    </li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Comparison Metrics -->
+                                    <div class="mt-4 bg-gray-50 rounded-lg p-4">
+                                        <h5 class="font-semibold text-gray-800 mb-3">Financial Comparison</h5>
+                                        <div class="grid grid-cols-3 gap-4">
+                                            <div class="text-center">
+                                                <div class="text-lg font-bold text-blue-600">5.75%</div>
+                                                <div class="text-xs text-gray-600">Est. Rate</div>
+                                            </div>
+                                            <div class="text-center">
+                                                <div class="text-lg font-bold text-green-600">$15K/year</div>
+                                                <div class="text-xs text-gray-600">Est. Savings</div>
+                                            </div>
+                                            <div class="text-center">
+                                                <div class="text-lg font-bold text-purple-600">12 months</div>
+                                                <div class="text-xs text-gray-600">Review Period</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Action Button -->
+                                    <div class="mt-4 text-center">
+                                        <button @click="requestAlternativeQuote(structure)" 
+                                                class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors">
+                                            <i class="fas fa-calculator mr-2"></i>Request Detailed Quote
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                        
+                        <!-- When no alternatives needed -->
+                        <div x-show="!analysisData?.insights?.alternative_structures?.length" class="text-center py-8">
+                            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-check-circle text-green-600 text-2xl"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-800 mb-2">Optimal Structure Identified</h4>
+                            <p class="text-gray-600 mb-4">Based on your business profile and financial metrics, the current term loan structure provides the best value and terms for your needs.</p>
+                            
+                            <!-- Why Current Structure is Best -->
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4 max-w-md mx-auto">
+                                <h5 class="font-semibold text-green-800 mb-2">Why Term Loan is Best for You:</h5>
+                                <ul class="text-sm text-green-700 space-y-1">
+                                    <li class="flex items-center justify-center">
+                                        <i class="fas fa-check text-green-600 mr-2"></i>
+                                        <span>Fixed payments for budget certainty</span>
+                                    </li>
+                                    <li class="flex items-center justify-center">
+                                        <i class="fas fa-check text-green-600 mr-2"></i>
+                                        <span>Lower rates for equipment financing</span>
+                                    </li>
+                                    <li class="flex items-center justify-center">
+                                        <i class="fas fa-check text-green-600 mr-2"></i>
+                                        <span>Matches your expansion timeline</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Regulatory Considerations -->
+                    <div class="bg-white rounded-lg p-6 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-4">
+                            <i class="fas fa-gavel text-red-600 mr-2"></i>
+                            Regulatory Considerations
+                        </h3>
+                        <div class="space-y-3">
+                            <template x-for="consideration in analysisData?.insights?.regulatory_considerations" :key="consideration">
+                                <div class="flex items-start p-3 bg-gray-50 rounded-lg">
+                                    <i class="fas fa-shield-alt text-blue-600 mr-3 mt-1"></i>
+                                    <div>
+                                        <span class="text-sm font-medium text-gray-800" x-text="consideration"></span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                        
+                        <!-- Relationship Value -->
+                        <div class="mt-6 pt-4 border-t">
+                            <h4 class="font-semibold text-gray-700 mb-2">Relationship Value Assessment</h4>
+                            <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                <span class="text-sm font-medium text-gray-800">Overall Relationship Value:</span>
+                                <span class="px-3 py-1 bg-green-100 text-green-800 rounded text-sm font-medium" 
+                                      x-text="analysisData?.insights?.relationship_value"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Human Override Section -->
+        <div class="mb-8" x-show="currentApplication" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        <i class="fas fa-user-tie text-green-600 mr-2"></i>
+                        Commercial Underwriter Override
+                    </h2>
+                    <div class="text-sm text-gray-600">
+                        Final commercial lending authority rests with human underwriter
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Override Options -->
+                    <div class="lg:col-span-2 bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">Business Lending Decision</h3>
+                        <div class="space-y-3">
+                            <template x-for="option in businessOverrideOptions" :key="option.value">
+                                <label class="flex items-center p-2 border rounded-lg hover:bg-gray-50 cursor-pointer">
+                                    <input type="radio" name="businessOverride" :value="option.value" x-model="selectedOverride" class="mr-3">
+                                    <div>
+                                        <div class="font-medium" x-text="option.label"></div>
+                                        <div class="text-sm text-gray-600" x-text="option.description"></div>
+                                    </div>
+                                </label>
+                            </template>
+                        </div>
+                        
+                        <div class="mt-4" x-show="needsCommercialJustification(selectedOverride)">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Commercial Lending Justification
+                            </label>
+                            <textarea class="w-full p-2 border rounded-lg" rows="4" 
+                                      placeholder="Provide detailed commercial lending justification, including business analysis, cash flow assessment, industry considerations, and risk mitigation measures..."
+                                      x-model="overrideJustification"></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="bg-white rounded-lg p-4 shadow-md">
+                        <h3 class="font-semibold text-gray-800 mb-3">Commercial Actions</h3>
+                        <div class="space-y-2">
+                            <button @click="submitBusinessDecision('approve')" 
+                                    class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-check mr-2"></i>Approve Loan
+                            </button>
+                            <button @click="submitBusinessDecision('approve_modified')" 
+                                    class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-edit mr-2"></i>Approve with Modifications
+                            </button>
+                            <button @click="submitBusinessDecision('counter_proposal')" 
+                                    class="w-full bg-orange-600 hover:bg-orange-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-exchange-alt mr-2"></i>Counter Proposal
+                            </button>
+                            <button @click="submitBusinessDecision('decline')" 
+                                    class="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-times mr-2"></i>Decline Application
+                            </button>
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t space-y-2">
+                            <button @click="requestBusinessInfo()" 
+                                    class="w-full bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-info-circle mr-2"></i>Request Business Info
+                            </button>
+                            <button @click="scheduleBusinessMeeting()" 
+                                    class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                <i class="fas fa-calendar mr-2"></i>Schedule Business Meeting
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Commercial Audit Trail -->
+        <div class="mb-8" x-show="auditTrail.length > 0" x-transition:enter="slide-in">
+            <div class="glassmorphism rounded-xl p-6 shadow-lg">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-clipboard-list text-gray-600 mr-2"></i>
+                    Commercial Lending Audit Trail
+                </h2>
+                
+                <div class="bg-white rounded-lg p-4 shadow-md">
+                    <div class="space-y-3">
+                        <template x-for="event in auditTrail" :key="event.timestamp">
+                            <div class="flex items-start">
+                                <div class="w-2 h-2 bg-blue-500 rounded-full mt-2 mr-3"></div>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-medium text-gray-800" x-text="event.phase"></span>
+                                        <span class="text-xs text-gray-500" x-text="formatTimestamp(event.timestamp)"></span>
+                                    </div>
+                                    <p class="text-sm text-gray-600" x-text="event.details"></p>
+                                    <div class="text-xs text-gray-500 mt-1" x-text="'User: ' + event.user_id"></div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function businessBankingDashboard() {
+            return {
+                currentTime: '',
+                applicationId: '',
+                analysisData: null,
+                loading: false,
+                error: null,
+                businessOverrideOptions: [],
+                selectedOverride: '',
+                overrideJustification: '',
+                auditTrail: [],
+                // Chart instances for proper lifecycle management
+                cashFlowChart: null,
+                revenueChart: null,
+
+                init() {
+                    this.updateTime();
+                    setInterval(() => this.updateTime(), 1000);
+                    this.setupBusinessOverrideOptions();
+                    this.initializeCharts();
+                },
+
+                updateTime() {
+                    this.currentTime = new Date().toLocaleString();
+                },
+
+                async analyzeApplication() {
+                    if (!this.applicationId.trim()) {
+                        alert('Please enter an Application ID');
+                        return;
+                    }
+
+                    this.loading = true;
+                    this.error = null;
+                    this.analysisData = null;
+
+                    try {
+                        const response = await fetch(`/business-banking/analyze/${this.applicationId}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({})
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`Analysis failed: ${response.status}`);
+                        }
+
+                        this.analysisData = await response.json();
+                        this.initializeBusinessRiskGauge();
+                        
+                    } catch (error) {
+                        this.error = error.message;
+                        console.error('Analysis error:', error);
+                        alert('Analysis failed: ' + error.message);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                setupBusinessOverrideOptions() {
+                    this.businessOverrideOptions = [
+                        {
+                            value: 'approve_as_is',
+                            label: 'Approve as Requested',
+                            description: 'Full amount and terms as requested'
+                        },
+                        {
+                            value: 'approve_modified',
+                            label: 'Approve with Modifications',
+                            description: 'Adjust amount, rate, or terms'
+                        },
+                        {
+                            value: 'counter_proposal',
+                            label: 'Counter Proposal',
+                            description: 'Offer alternative structure'
+                        },
+                        {
+                            value: 'decline_risk',
+                            label: 'Decline - Risk Concerns',
+                            description: 'Risk profile exceeds appetite'
+                        }
+                    ];
+                },
+
+                // Helper functions for formatting and color coding
+                formatCurrency(amount) {
+                    if (!amount) return '$0';
+                    return new Intl.NumberFormat('en-US', {
+                        style: 'currency',
+                        currency: 'USD',
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0
+                    }).format(amount);
+                },
+
+                formatPercentage(value) {
+                    if (!value) return '0%';
+                    return (value * 100).toFixed(1) + '%';
+                },
+
+                getRiskLevel(score) {
+                    if (score < 25) return 'LOW RISK';
+                    if (score < 50) return 'MEDIUM RISK';
+                    if (score < 75) return 'HIGH RISK';
+                    return 'CRITICAL RISK';
+                },
+
+                getRiskScoreColor(score) {
+                    if (score < 25) return 'text-green-600';
+                    if (score < 50) return 'text-yellow-600';
+                    if (score < 75) return 'text-orange-600';
+                    return 'text-red-600';
+                },
+
+                getDecisionColor(decision) {
+                    const colors = {
+                        'approve': 'text-green-600',
+                        'conditional_approve': 'text-yellow-600',
+                        'decline': 'text-red-600'
+                    };
+                    return colors[decision] || 'text-gray-600';
+                },
+
+                getRatioColor(value, benchmark, direction) {
+                    if (!value || !benchmark) return 'text-gray-600';
+                    
+                    const isGood = direction === 'higher' ? 
+                        value >= benchmark : value <= benchmark;
+                    
+                    return isGood ? 'text-green-600' : 'text-red-600';
+                },
+
+                getRatioStatus(value, benchmark, direction) {
+                    if (!value || !benchmark) return 'Unknown';
+                    
+                    const isGood = direction === 'higher' ? 
+                        value >= benchmark : value <= benchmark;
+                    
+                    return isGood ? 'Good' : 'Needs Attention';
+                },
+
+                getQualityColor(quality) {
+                    const colors = {
+                        'strong': 'bg-green-100 text-green-800',
+                        'good': 'bg-green-100 text-green-800',
+                        'adequate': 'bg-yellow-100 text-yellow-800',
+                        'weak': 'bg-red-100 text-red-800',
+                        'poor': 'bg-red-100 text-red-800'
+                    };
+                    return colors[quality?.toLowerCase()] || 'bg-gray-100 text-gray-800';
+                },
+
+                getRiskColor(risk) {
+                    const colors = {
+                        'low': 'bg-green-100 text-green-800',
+                        'medium': 'bg-yellow-100 text-yellow-800',
+                        'high': 'bg-red-100 text-red-800',
+                        'critical': 'bg-red-100 text-red-800'
+                    };
+                    return colors[risk?.toLowerCase()] || 'bg-gray-100 text-gray-800';
+                },
+
+                getOutlookColor(outlook) {
+                    const colors = {
+                        'positive': 'bg-green-100 text-green-800',
+                        'stable': 'bg-blue-100 text-blue-800',
+                        'negative': 'bg-red-100 text-red-800',
+                        'uncertain': 'bg-yellow-100 text-yellow-800'
+                    };
+                    return colors[outlook?.toLowerCase()] || 'bg-gray-100 text-gray-800';
+                },
+
+                initializeBusinessRiskGauge() {
+                    this.$nextTick(() => {
+                        const canvas = document.getElementById('businessRiskGauge');
+                        if (canvas && this.analysisData?.insights?.overall_risk_score) {
+                            const ctx = canvas.getContext('2d');
+                            const riskScore = this.analysisData.insights.overall_risk_score;
+                            
+                            ctx.clearRect(0, 0, 96, 96);
+                            
+                            // Background circle
+                            ctx.beginPath();
+                            ctx.arc(48, 48, 35, 0, 2 * Math.PI);
+                            ctx.strokeStyle = '#e5e7eb';
+                            ctx.lineWidth = 6;
+                            ctx.stroke();
+                            
+                            // Risk score arc
+                            const angle = (riskScore / 100) * 2 * Math.PI;
+                            ctx.beginPath();
+                            ctx.arc(48, 48, 35, -Math.PI/2, -Math.PI/2 + angle);
+                            ctx.strokeStyle = this.getRiskScoreColor(riskScore);
+                            ctx.lineWidth = 6;
+                            ctx.stroke();
+                        }
+                    });
+                },
+
+                // Business workflow functions
+                needsCommercialJustification(selectedOverride) {
+                    return ['approve_modified', 'counter_proposal', 'decline_risk'].includes(selectedOverride);
+                },
+
+                async submitBusinessDecision(decision) {
+                    if (!this.analysisData) {
+                        alert('No analysis data available');
+                        return;
+                    }
+
+                    const justification = this.needsCommercialJustification(decision) && !this.overrideJustification.trim();
+                    if (justification) {
+                        alert('Please provide justification for this decision');
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(`/business-banking/override/${this.analysisData.application_id}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                decision: decision,
+                                justification: this.overrideJustification,
+                                override_type: 'commercial_lending'
+                            })
+                        });
+
+                        if (response.ok) {
+                            alert('Commercial lending decision submitted successfully');
+                            this.auditTrail.unshift({
+                                timestamp: new Date().toISOString(),
+                                phase: 'Human Override Submitted',
+                                details: `Commercial underwriter decision: ${decision}`,
+                                user_id: 'commercial_underwriter'
+                            });
+                        } else {
+                            throw new Error('Failed to submit decision');
+                        }
+                    } catch (error) {
+                        console.error('Error submitting decision:', error);
+                        alert('Failed to submit decision: ' + error.message);
+                    }
+                },
+
+                requestBusinessInfo() {
+                    alert('Additional business information request has been sent to the applicant');
+                },
+
+                scheduleBusinessMeeting() {
+                    alert('Business meeting has been scheduled with the commercial relationship manager');
+                },
+
+                drillDownBusiness(flag) {
+                    alert(`Drilling down into commercial risk: ${flag.title}\n\nDetailed analysis available in commercial lending system.`);
+                },
+
+                mitigateRisk(flag) {
+                    alert(`Risk mitigation plan for: ${flag.title}\n\nRecommended actions:\n- Enhanced monitoring\n- Additional collateral\n- Revised loan terms`);
+                },
+
+                formatTimestamp(timestamp) {
+                    return new Date(timestamp).toLocaleString();
+                },
+
+                requestAlternativeQuote(structure) {
+                    const structureType = structure?.type || 'Line of Credit';
+                    const message = `Alternative financing quote requested for: ${structureType}\n\n` +
+                                  `This request has been sent to our commercial lending specialists who will:\n\n` +
+                                  `✓ Prepare detailed terms and pricing\n` +
+                                  `✓ Analyze cash flow impact\n` +
+                                  `✓ Compare with current loan proposal\n` +
+                                  `✓ Provide implementation timeline\n\n` +
+                                  `Expected response: Within 24 hours`;
+                    
+                    alert(message);
+                    
+                    // Log to audit trail
+                    this.auditTrail.unshift({
+                        timestamp: new Date().toISOString(),
+                        phase: 'Alternative Structure Quote Requested',
+                        details: `Commercial underwriter requested detailed quote for ${structureType}`,
+                        user_id: 'commercial_underwriter'
+                    });
+                },
+
+                initializeCharts() {
+                    // Only initialize charts once per page load
+                    this.$nextTick(() => {
+                        setTimeout(() => {
+                            this.initializeCashFlowChart();
+                            this.initializeRevenueChart();
+                        }, 100); // Small delay to ensure DOM is ready
+                    });
+                },
+
+                destroyCharts() {
+                    // Clean up chart instances when needed
+                    if (this.cashFlowChart) {
+                        this.cashFlowChart.destroy();
+                        this.cashFlowChart = null;
+                    }
+                    if (this.revenueChart) {
+                        this.revenueChart.destroy();
+                        this.revenueChart = null;
+                    }
+                },
+
+                initializeCashFlowChart() {
+                    // Prevent re-initialization if chart already exists and is valid
+                    if (this.cashFlowChart && !this.cashFlowChart.destroyed) {
+                        return;
+                    }
+
+                    const ctx = document.getElementById('cashFlowChart');
+                    if (ctx) {
+                        // Destroy existing chart if it exists
+                        if (this.cashFlowChart) {
+                            this.cashFlowChart.destroy();
+                            this.cashFlowChart = null;
+                        }
+
+                        // Sample 12-month cash flow data for business
+                        const cashFlowData = {
+                            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                                   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                            datasets: [{
+                                label: 'Operating Cash Flow',
+                                data: [180000, 195000, 210000, 185000, 220000, 205000,
+                                      190000, 200000, 175000, 160000, 140000, 225000],
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            }, {
+                                label: 'Free Cash Flow',
+                                data: [150000, 165000, 180000, 155000, 190000, 175000,
+                                      160000, 170000, 145000, 130000, 110000, 195000],
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            }, {
+                                label: 'Net Cash Flow',
+                                data: [120000, 135000, 150000, 125000, 160000, 145000,
+                                      130000, 140000, 115000, 100000, 80000, 165000],
+                                borderColor: '#f59e0b',
+                                backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            }]
+                        };
+
+                        this.cashFlowChart = new Chart(ctx, {
+                            type: 'line',
+                            data: cashFlowData,
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                interaction: {
+                                    mode: 'index',
+                                    intersect: false,
+                                },
+                                scales: {
+                                    x: {
+                                        display: true,
+                                        title: {
+                                            display: true,
+                                            text: 'Month'
+                                        }
+                                    },
+                                    y: {
+                                        display: true,
+                                        title: {
+                                            display: true,
+                                            text: 'Cash Flow ($)'
+                                        },
+                                        ticks: {
+                                            callback: function(value) {
+                                                return '$' + (value / 1000) + 'K';
+                                            }
+                                        }
+                                    }
+                                },
+                                plugins: {
+                                    title: {
+                                        display: true,
+                                        text: 'TechCorp Manufacturing - Cash Flow Analysis'
+                                    },
+                                    legend: {
+                                        position: 'bottom',
+                                    },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function(context) {
+                                                return context.dataset.label + ': $' + 
+                                                       context.parsed.y.toLocaleString();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                },
+
+                initializeRevenueChart() {
+                    // Prevent re-initialization if chart already exists and is valid
+                    if (this.revenueChart && !this.revenueChart.destroyed) {
+                        return;
+                    }
+
+                    const ctx = document.getElementById('revenueChart');
+                    if (ctx) {
+                        // Destroy existing chart if it exists
+                        if (this.revenueChart) {
+                            this.revenueChart.destroy();
+                            this.revenueChart = null;
+                        }
+
+                        // Sample revenue composition data for manufacturing business
+                        const revenueData = {
+                            labels: ['Aerospace Contracts', 'Automotive Parts', 'Industrial Components', 
+                                   'Custom Fabrication', 'Maintenance Services', 'Other'],
+                            datasets: [{
+                                data: [45, 25, 15, 10, 3, 2], // Percentages
+                                backgroundColor: [
+                                    '#3b82f6',  // Blue
+                                    '#10b981',  // Green
+                                    '#f59e0b',  // Orange
+                                    '#8b5cf6',  // Purple
+                                    '#ef4444',  // Red
+                                    '#6b7280'   // Gray
+                                ],
+                                borderColor: '#ffffff',
+                                borderWidth: 2
+                            }]
+                        };
+
+                        this.revenueChart = new Chart(ctx, {
+                            type: 'doughnut',
+                            data: revenueData,
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    title: {
+                                        display: true,
+                                        text: 'Revenue by Business Segment'
+                                    },
+                                    legend: {
+                                        position: 'bottom',
+                                        labels: {
+                                            padding: 15,
+                                            usePointStyle: true
+                                        }
+                                    },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function(context) {
+                                                const label = context.label || '';
+                                                const percentage = context.parsed;
+                                                const revenue = (percentage / 100) * 2500000; // Based on $2.5M annual revenue
+                                                return label + ': ' + percentage + '% ($' + 
+                                                       (revenue / 1000).toFixed(0) + 'K)';
+                                            }
+                                        }
+                                    }
+                                },
+                                cutout: '50%'
+                            }
+                        });
+                    }
+                },
+
+                // Utility methods
+                formatCurrency(amount) {
+                    return new Intl.NumberFormat('en-US', {
+                        style: 'currency',
+                        currency: 'USD',
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0
+                    }).format(amount);
+                },
+
+                formatPercentage(value) {
+                    return (value * 100).toFixed(1) + '%';
+                },
+
+                formatMetric(value, type) {
+                    switch(type) {
+                        case 'currency': return this.formatCurrency(value);
+                        case 'percentage': return this.formatPercentage(value);
+                        case 'ratio': return value.toFixed(2);
+                        default: return value.toString();
+                    }
+                },
+
+                formatTimestamp(timestamp) {
+                    return new Date(timestamp).toLocaleTimeString();
+                },
+
+                getStatusColor(status) {
+                    const colors = {
+                        'Under Review': 'bg-yellow-100 text-yellow-800',
+                        'Approved': 'bg-green-100 text-green-800',
+                        'Declined': 'bg-red-100 text-red-800',
+                        'Processing': 'bg-blue-100 text-blue-800'
+                    };
+                    return colors[status] || 'bg-gray-100 text-gray-800';
+                },
+
+                getIndustryColor(industry) {
+                    const colors = {
+                        'Technology': 'industry-tech text-white',
+                        'Manufacturing': 'industry-manufacturing text-white',
+                        'Retail': 'industry-retail text-white',
+                        'Construction': 'industry-construction text-white',
+                        'Professional Services': 'industry-services text-white'
+                    };
+                    return colors[industry] || 'bg-gray-500 text-white';
+                },
+
+                getRiskLevel(score) {
+                    if (score < 25) return 'Low Risk';
+                    if (score < 50) return 'Medium Risk';
+                    if (score < 75) return 'High Risk';
+                    return 'Critical Risk';
+                },
+
+                getRiskLevelColor(score) {
+                    if (score < 25) return 'text-green-600';
+                    if (score < 50) return 'text-yellow-600';
+                    if (score < 75) return 'text-orange-600';
+                    return 'text-red-600';
+                },
+
+                getRiskScoreColor(score) {
+                    if (score < 25) return '#10b981';
+                    if (score < 50) return '#f59e0b';
+                    if (score < 75) return '#f97316';
+                    return '#ef4444';
+                },
+
+                getRecommendationIcon(recommendation) {
+                    const icons = {
+                        'Approve': { iconClass: 'fas fa-check text-white text-2xl', bgClass: 'approval-indicator' },
+                        'Decline': { iconClass: 'fas fa-times text-white text-2xl', bgClass: 'decline-indicator' },
+                        'Approve with Conditions': { iconClass: 'fas fa-clipboard-check text-white text-2xl', bgClass: 'warning-indicator' },
+                        'Counter Proposal': { iconClass: 'fas fa-exchange-alt text-white text-2xl', bgClass: 'business-gradient' }
+                    };
+                    return icons[recommendation] || { iconClass: 'fas fa-question text-white text-2xl', bgClass: 'risk-indicator' };
+                },
+
+                getRiskIcon(severity) {
+                    const icons = {
+                        'critical': 'fas fa-exclamation-triangle text-red-600',
+                        'high': 'fas fa-exclamation-circle text-orange-600',
+                        'medium': 'fas fa-exclamation text-yellow-600',
+                        'low': 'fas fa-info-circle text-blue-600'
+                    };
+                    return icons[severity] || 'fas fa-info-circle text-gray-600';
+                },
+
+                getSeverityColor(severity) {
+                    const colors = {
+                        'critical': 'bg-red-100 text-red-800',
+                        'high': 'bg-orange-100 text-orange-800',
+                        'medium': 'bg-yellow-100 text-yellow-800',
+                        'low': 'bg-blue-100 text-blue-800'
+                    };
+                    return colors[severity] || 'bg-gray-100 text-gray-800';
+                },
+
+                getMetricColor(value, benchmark, direction) {
+                    const isGood = direction === 'higher' ? value >= benchmark : value <= benchmark;
+                    return isGood ? 'text-green-600' : 'text-red-600';
+                },
+
+                getMetricTrend(value, benchmark, direction) {
+                    const isGood = direction === 'higher' ? value >= benchmark : value <= benchmark;
+                    return isGood ? 'fas fa-arrow-up text-green-500' : 'fas fa-arrow-down text-red-500';
+                },
+
+                getStructureColor(suitability) {
+                    const colors = {
+                        'Recommended': 'bg-green-100 text-green-800',
+                        'Consider': 'bg-yellow-100 text-yellow-800',
+                        'Not Suitable': 'bg-red-100 text-red-800'
+                    };
+                    return colors[suitability] || 'bg-gray-100 text-gray-800';
+                },
+
+                needsCommercialJustification(override) {
+                    return ['approve_modified', 'counter_proposal', 'decline_risk'].includes(override);
+                },
+
+                // Action methods
+                refreshAnalysis() {
+                    console.log('Refreshing business analysis...');
+                    // Note: Charts are not re-initialized on refresh to prevent canvas errors
+                    // Only data would be updated in a real implementation
+                },
+
+                drillDownBusiness(flag) {
+                    console.log('Business drill-down:', flag);
+                },
+
+                mitigateRisk(flag) {
+                    console.log('Risk mitigation plan:', flag);
+                },
+
+                submitBusinessDecision(decision) {
+                    console.log('Business decision:', decision);
+                },
+
+                requestBusinessInfo() {
+                    console.log('Requesting additional business information');
+                },
+
+                scheduleBusinessMeeting() {
+                    console.log('Scheduling business meeting');
+                }
+            }
+        }
+    </script>
+</body>
+</html> 

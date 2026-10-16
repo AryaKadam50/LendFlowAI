@@ -1,0 +1,171 @@
+# LendFlow AI - Complete Dependencies
+# Comprehensive requirements for the Enhanced LendFlow AI Loan Origination System
+# Install with: pip install -r requirements.txt
+
+# =====================================
+# CORE AI & AGENT FRAMEWORK
+# =====================================
+
+# LangChain and LangGraph - Core agent framework
+langchain
+langchain-community
+langchain-core
+langchain-openai
+langgraph
+langfuse
+
+# Advanced Machine Learning & AI
+torch>=2.0.0
+transformers>=4.30.0
+scikit-learn>=1.3.0
+scipy>=1.10.0
+
+# =====================================
+# DATA PROCESSING & ANALYSIS
+# =====================================
+
+# Core data processing
+pandas==2.1.4
+numpy==1.26.2
+openpyxl==3.1.2
+
+# Advanced Analytics
+statsmodels>=0.14.0
+
+# =====================================
+# DOCUMENT INTELLIGENCE & AI
+# =====================================
+
+# Document processing and OCR
+pypdf2==3.0.1
+pytesseract==0.3.10
+pillow==10.2.0
+python-docx==1.1.0
+
+# Computer Vision & Document AI
+opencv-python>=4.8.0
+
+# =====================================
+# FINANCIAL MODELING & ANALYSIS
+# =====================================
+
+# Financial Analysis & Modeling
+yfinance>=0.2.20
+quantlib>=1.31
+pyportfolioopt>=1.5.5
+ta>=0.10.2
+
+# =====================================
+# REAL-TIME DATA & INTEGRATION
+# =====================================
+
+# Real-time Data & APIs
+aiohttp>=3.8.5
+websockets>=11.0.2
+redis>=4.6.0
+
+# Async and utilities
+aiofiles==23.2.1
+httpx==0.26.0
+
+# =====================================
+# VECTOR STORES & EMBEDDINGS
+# =====================================
+
+# Vector stores and embeddings
+chromadb==0.4.22
+
+# =====================================
+# WEB FRAMEWORK & API
+# =====================================
+
+# Web framework and API
+fastapi==0.108.0
+uvicorn==0.25.0
+pydantic==2.5.2
+pydantic-settings==2.1.0
+
+# =====================================
+# DATA VISUALIZATION & DASHBOARDS
+# =====================================
+
+# Core visualization
+matplotlib==3.8.2
+seaborn==0.13.0
+plotly==5.17.0
+
+# Advanced Dashboards
+streamlit>=1.25.0
+dash>=2.12.1
+bokeh>=3.2.0
+
+# =====================================
+# DATABASE & STORAGE
+# =====================================
+
+# Database & Storage
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.7
+pymongo>=4.4.1
+
+# =====================================
+# SECURITY & BLOCKCHAIN
+# =====================================
+
+# Blockchain & Security
+cryptography>=41.0.0
+web3>=6.8.0
+
+# =====================================
+# CONFIGURATION & ENVIRONMENT
+# =====================================
+
+# Environment and configuration
+python-dotenv==1.0.0
+pyyaml==6.0.1
+
+# =====================================
+# MONITORING & OBSERVABILITY
+# =====================================
+
+# Logging and monitoring
+structlog==23.2.0
+
+# Production Monitoring
+prometheus-client>=0.17.0
+
+# =====================================
+# TESTING & QUALITY ASSURANCE
+# =====================================
+
+# Testing
+pytest==7.4.4
+pytest-asyncio==0.23.2
+pytest-benchmark>=4.0.0
+locust>=2.15.1
+
+# =====================================
+# DEVELOPMENT TOOLS
+# =====================================
+
+# Development Tools
+black>=23.7.0
+isort>=5.12.0
+mypy>=1.5.0
+flake8>=6.0.0
+
+# =====================================
+# DOCUMENTATION
+# =====================================
+
+# Documentation
+sphinx>=7.1.0
+sphinx-rtd-theme>=1.3.0
+
+# =====================================
+# OPTIONAL GPU ACCELERATION
+# =====================================
+# Uncomment the following lines if using GPU acceleration:
+# torch-audio>=2.0.0
+# torchvision>=0.15.0
+# tensorflow>=2.13.0 
