@@ -1,0 +1,31 @@
+{
+  "synthetic": true,
+  "spec": {
+    "package_id": "pkg_clean_001",
+    "applicant_name": "Jordan Vance",
+    "dob": "1989-04-18",
+    "id_number": "DL-9842-7712",
+    "address": "415 Meadowbrook Lane, Austin, TX 78704",
+    "employer": "Apex Precision Tech Ltd",
+    "employee_id": "EMP-3304-8821",
+    "gross_monthly_pay": 8500.0,
+    "tax_deductions": 1870.0,
+    "net_monthly_pay": 6630.0,
+    "ytd_gross": 85000.0,
+    "bank_name": "Meridian Community Bank",
+    "bank_account": "9845001122334455",
+    "bank_holder_name": "Jordan Vance",
+    "bank_address": "415 Meadowbrook Lane, Austin, TX 78704",
+    "bank_opening_balance": 14200.0,
+    "bank_salary_credit": 6630.0,
+    "bank_other_debits": 3180.0,
+    "itr_gross_annual": 102000.0,
+    "itr_taxable_income": 88400.0,
+    "itr_tax_paid": 19448.0,
+    "scan_bank_statement": false,
+    "injected_inconsistencies": [],
+    "custom_transactions": null,
+    "custom_total_credits": null
+  },
+  "expected_closing_balance": 17650.0
+}

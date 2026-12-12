@@ -150,7 +150,7 @@ api_keys.txt
 *.crt
 
 # Model files (if any large models are downloaded)
-models/
+/models/
 *.model
 *.bin
 *.safetensors

@@ -1,0 +1,35 @@
+{
+  "synthetic": true,
+  "spec": {
+    "package_id": "pkg_inconsistent_002",
+    "applicant_name": "Maya Lin",
+    "dob": "1991-11-03",
+    "id_number": "DL-5519-3308",
+    "address": "742 Oakridge Ave, Austin, TX 78701",
+    "employer": "Solstice Logistics Corp",
+    "employee_id": "EMP-1102-4490",
+    "gross_monthly_pay": 9200.0,
+    "tax_deductions": 2050.0,
+    "net_monthly_pay": 7150.0,
+    "ytd_gross": 92000.0,
+    "bank_name": "Horizon Trust Bank",
+    "bank_account": "4411998877662211",
+    "bank_holder_name": "Maya Lin-Carter",
+    "bank_address": "190 Pinecrest Blvd, Dallas, TX 75201",
+    "bank_opening_balance": 8400.0,
+    "bank_salary_credit": 5400.0,
+    "bank_other_debits": 2950.0,
+    "itr_gross_annual": 64800.0,
+    "itr_taxable_income": 55200.0,
+    "itr_tax_paid": 11040.0,
+    "scan_bank_statement": true,
+    "injected_inconsistencies": [
+      "name_mismatch: ID/Payslip 'Maya Lin' vs Bank Statement 'Maya Lin-Carter'",
+      "address_mismatch: ID '742 Oakridge Ave, Austin' vs Bank Statement '190 Pinecrest Blvd, Dallas'",
+      "income_mismatch: Payslip net pay $7,150.00 vs Bank salary credit $5,400.00 and ITR annual $64,800.00"
+    ],
+    "custom_transactions": null,
+    "custom_total_credits": null
+  },
+  "expected_closing_balance": 10850.0
+}

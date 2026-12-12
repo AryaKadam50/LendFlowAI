@@ -1,0 +1,31 @@
+# LendFlow AI - Lightweight Core Requirements (Multi-arch Apple Silicon & Intel friendly)
+# Full legacy requirements remain in requirements.txt
+
+# Web API & Validation
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.19
+pydantic==2.10.3
+pydantic-settings==2.6.1
+httpx==0.28.1
+
+# Logging
+structlog==24.4.0
+
+# Document Processing & OCR
+PyPDF2==3.0.1
+pytesseract==0.3.10
+pillow==11.0.0
+python-docx==1.1.2
+pypdfium2==4.30.0
+reportlab==4.2.5
+numpy==2.1.3
+
+# RAG & Risk Modeling (Phase B)
+chromadb==0.5.20
+scikit-learn==1.5.2
+
+# Testing & Linting
+pytest==8.3.4
+pytest-asyncio==0.24.0
+ruff==0.8.2

@@ -1,0 +1,19 @@
+[project]
+name = "lendflow-ai"
+version = "2.0.0"
+description = "Multi-agent loan origination and underwriting platform"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [".venv", "uploads", "data", "enhancements", "src/agents/augmented_underwriter.py", "src/agents/business_banking_underwriter.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]

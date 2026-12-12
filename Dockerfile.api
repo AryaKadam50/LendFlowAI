@@ -1,0 +1,36 @@
+# Multi-arch (Apple Silicon arm64 & Intel amd64) lightweight API container
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install Tesseract OCR only (no heavy ML/poppler bloat needed)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    tesseract-ocr \
+    tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-core.txt .
+RUN pip install --no-cache-dir -r requirements-core.txt
+
+COPY backend/ ./backend/
+COPY src/ ./src/
+COPY scripts/ ./scripts/
+COPY data/policies/ ./data/policies/
+COPY config.py .
+
+RUN mkdir -p /app/uploads /app/data/synthetic /app/chroma_db \
+    && groupadd -r appuser && useradd -r -g appuser appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
+
+ENV PYTHONPATH=/app \
+    PYTHONUNBUFFERED=1 \
+    ANONYMIZED_TELEMETRY=FALSE
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+
+CMD ["uvicorn", "backend.api.app:app", "--host", "0.0.0.0", "--port", "8000"]

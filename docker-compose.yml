@@ -1,73 +1,39 @@
-version: '3.8'
+# LendFlow AI - Lean Local-First Docker Compose (Optimized for 8 GB MacBook Air)
+# Single multi-arch FastAPI service with embedded persistent ChromaDB and host Ollama integration.
 
 services:
-  lendflow-ai:
-    build: .
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: lendflow-api
     ports:
       - "8000:8000"
     environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
-      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
-      - LANGFUSE_HOST=${LANGFUSE_HOST:-https://cloud.langfuse.com}
-      - DATABASE_URL=postgresql://postgres:password@postgres:5432/lendflow_ai
-      - VECTOR_STORE_PATH=/app/vector_store
+      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2:3b}
+      - LLM_TIMEOUT_SECONDS=${LLM_TIMEOUT_SECONDS:-30.0}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
-      - DEBUG=${DEBUG:-False}
+      - UPLOAD_DIR=/app/uploads
+      - POLICY_CORPUS_DIR=/app/data/policies
+      - CHROMA_PERSIST_DIR=/app/chroma_db
+      - ANONYMIZED_TELEMETRY=FALSE
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
-      - ./rules:/app/rules:ro
       - ./uploads:/app/uploads
-      - vector_store:/app/vector_store
-    depends_on:
-      - postgres
-      - redis
+      - ./data:/app/data:ro
+      - chroma_data:/app/chroma_db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    mem_limit: 768m
+    cpus: 1.5
     restart: unless-stopped
-    networks:
-      - lendflow-ai-network
-
-  postgres:
-    image: postgres:15-alpine
-    environment:
-      - POSTGRES_DB=lendflow_ai
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=password
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-    restart: unless-stopped
-    networks:
-      - lendflow-ai-network
-
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    restart: unless-stopped
-    networks:
-      - lendflow-ai-network
-
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./ssl:/etc/nginx/ssl:ro
-    depends_on:
-      - lendflow-ai
-    restart: unless-stopped
-    networks:
-      - lendflow-ai-network
 
 volumes:
-  postgres_data:
-  redis_data:
-  vector_store:
-
-networks:
-  lendflow-ai-network:
-    driver: bridge 
+  chroma_data:

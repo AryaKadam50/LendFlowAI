@@ -1,0 +1,43 @@
+{
+  "synthetic": true,
+  "spec": {
+    "package_id": "pkg_high_debt_003",
+    "applicant_name": "Devon Patel",
+    "dob": "1986-07-22",
+    "id_number": "DL-7120-6634",
+    "address": "880 Harbor View Rd, Seattle, WA 98101",
+    "employer": "Cascade Robotics Inc",
+    "employee_id": "EMP-9021-5512",
+    "gross_monthly_pay": 8800.0,
+    "tax_deductions": 2000.0,
+    "net_monthly_pay": 6800.0,
+    "ytd_gross": 88000.0,
+    "bank_name": "Pacific Crest Bank",
+    "bank_account": "5522889911007733",
+    "bank_holder_name": "Devon Patel",
+    "bank_address": "880 Harbor View Rd, Seattle, WA 98101",
+    "bank_opening_balance": 4200.0,
+    "bank_salary_credit": 6800.0,
+    "bank_other_debits": 10780.0,
+    "itr_gross_annual": 105600.0,
+    "itr_taxable_income": 91000.0,
+    "itr_tax_paid": 21500.0,
+    "scan_bank_statement": false,
+    "injected_inconsistencies": [],
+    "custom_transactions": [
+      "2026-10-31 Salary Direct Deposit Cascade Robotics Inc CREDIT $6,800.00",
+      "2026-10-20 Freelance Consulting Deposit CREDIT $950.00",
+      "2026-10-18 Tax Refund Deposit CREDIT $420.00",
+      "2026-10-12 Internal Transfer from Savings CREDIT $1,000.00",
+      "2026-10-05 Auto Loan EMI DEBIT $1,450.00",
+      "2026-10-08 Business Term Loan Installment DEBIT $2,550.00",
+      "2026-10-10 Credit Card Payment DEBIT $650.00",
+      "2026-10-14 Apartment Rent Lease DEBIT $1,700.00",
+      "2026-10-16 Card Purchase Retail Store DEBIT $480.00",
+      "2026-10-22 One-Time Equipment Purchase DEBIT $3,750.00",
+      "2026-10-25 Misc Counter Withdrawal DEBIT $200.00"
+    ],
+    "custom_total_credits": 9170.0
+  },
+  "expected_closing_balance": 2590.0
+}
