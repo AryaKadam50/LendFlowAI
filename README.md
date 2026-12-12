@@ -1,8 +1,20 @@
-# LendFlow AI — Multi-Agent Agentic Loan Underwriting Platform
+# LendFlow AI
 
-A local-first, modular **Multi-Agent Agentic AI Loan Underwriting Platform** built with **FastAPI**, **Tesseract OCR**, **ChromaDB**, **Scikit-learn**, **Monte Carlo cash-flow stress simulation**, and **local Ollama (`llama3.2:3b`)** with deterministic fallbacks—designed to run within an **8 GB RAM Apple Silicon MacBook Air** budget.
+LendFlow AI is a modular **Multi-Agent Agentic AI Loan Underwriting Platform** built with **FastAPI**, **Tesseract OCR**, **ChromaDB**, **Scikit-learn**, **Monte Carlo cash-flow stress simulation**, and **LLM reasoning (`llama3.2:3b` via Ollama, with OpenAI-compatible and deterministic fallback support)**.
 
-> **Important Notice:** All sample documents, lending policies, and demonstration ML models in this repository are **100% synthetic** and created for technical evaluation and portfolio demonstration only. This system is **not** validated for real-world credit decisions.
+The platform automates end-to-end loan application intake and underwriting analysis: it ingests applicant document packages (identity documents, payslips, bank statements, and tax returns), extracts and normalizes structured financial records, flags cross-document discrepancies, computes deterministic cash-flow and Debt-to-Income (DTI) metrics, retrieves applicable lending policy clauses via RAG, evaluates repayment risk, and generates an explainable, auditable recommendation (`Approve`, `Reject`, or `Request Additional Information`) subject to mandatory human underwriter review (`human_review_required=True`).
+
+> **Important Notice:** All sample documents, lending policies, and demonstration ML models in this repository are **100% synthetic** and created for technical evaluation and demonstration purposes only. This system is **not** validated for real-world credit decisions.
+
+---
+
+## Core Capabilities
+
+- **Intelligent Document Processing & OCR:** Classifies PDFs and scanned images, extracts text and structured fields using PyPDF2, `pypdfium2`, and Tesseract OCR, masks sensitive account/ID identifiers (`****1234`), detects duplicate uploads via SHA-256, and validates cross-document consistency across identity, income, employer, and address fields.
+- **Deterministic Financial Analysis:** Normalizes extracted facts with source-document provenance, separates earned salary income from refunds and internal transfers, prevents credit-card double-counting, excludes one-off purchases from recurring expenses, and calculates evidence-based DTI (`confirmed_zero`, `supported`, `partial`, `insufficient`).
+- **Policy Research via RAG:** Indexes structured lending policies into a persistent ChromaDB vector store and retrieves verbatim policy clauses with exact `policy_doc_id`, `section_id`, and `policy_version` citations while filtering unsupported references.
+- **Financial Risk Modelling:** Combines reproducible seeded Monte Carlo cash-flow stress simulations with an explicitly labeled demonstration `scikit-learn` (`LogisticRegression` + `IsolationForest`) risk scorer to emit structured `RiskIndicator` signals.
+- **Agentic Orchestration & Guardrails:** Coordinates five specialized agents sequentially with tool ACLs, call budgets, bounded retries, up to one conditional reassessment pass, full `AgentExecutionTrace` audit logs, and deterministic guardrails that prevent automated rejection/approval on missing or conflicting evidence.
 
 ---
 
@@ -32,7 +44,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed component diagrams, tool ACL
 2. **Financial Analysis Agent (`financial_analysis_agent`)** — [`backend/agents/financial_analysis.py`](backend/agents/financial_analysis.py)
    - Normalizes extracted records with source provenance (`backend/risk/normalizer.py`), separates earned salary/other income from refunds and internal transfers, prevents credit-card double-counting and excludes one-off purchases (`backend/risk/cashflow.py`), computes evidence-based DTI (`confirmed_zero`, `supported`, `partial`, `insufficient`) (`backend/risk/ratios.py`), and builds explainable flags + `RiskFeatureSet` (`backend/risk/features.py`).
 3. **Policy Research Agent (`policy_research_agent`)** — [`backend/agents/policy_research.py`](backend/agents/policy_research.py)
-   - Searches a persistent local ChromaDB store (`backend/rag/store.py`) over synthetic demonstration policies (`data/policies/`), preserving exact `policy_doc_id`, `section_id`, and `policy_version` citations and filtering out any hallucinated citations.
+   - Searches a persistent ChromaDB store (`backend/rag/store.py`) over synthetic demonstration policies (`data/policies/`), preserving exact `policy_doc_id`, `section_id`, and `policy_version` citations and filtering out any hallucinated citations.
 4. **Risk Assessment Agent (`risk_assessment_agent`)** — [`backend/agents/risk_assessment.py`](backend/agents/risk_assessment.py)
    - Runs reproducible seeded Monte Carlo cash-flow stress simulation (`backend/risk/simulation.py`) and an explicitly labeled synthetic demonstration `scikit-learn` `LogisticRegression` + `IsolationForest` scorer (`backend/risk/scoring.py`), emitting structured `RiskIndicator` items rather than an unsupported credit score.
 5. **Underwriting Decision Agent (`underwriting_decision_agent`)** — [`backend/agents/underwriting_decision.py`](backend/agents/underwriting_decision.py)
@@ -42,12 +54,39 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed component diagrams, tool ACL
 
 ---
 
-## Local Setup & Commands
+## Project Structure
+
+```text
+lendflowAI/
+├── backend/
+│   ├── agents/          # 5 specialized agents, base abstractions, tool registry, and prompts
+│   ├── api/             # FastAPI app and versioned v1 routes (extract, analyze, underwrite)
+│   ├── llm/             # Provider abstraction (Ollama, OpenAI-compatible, deterministic mock/fallback)
+│   ├── models/          # Pydantic schemas for extraction, financial analysis, and underwriting traces
+│   ├── ocr/             # PDF text extraction, pypdfium2 rendering, and Tesseract OCR processor
+│   ├── orchestrator/    # UnderwritingOrchestrator state machine, retries, and reassessment loop
+│   ├── rag/             # Persistent ChromaDB vector store and policy chunk indexer
+│   ├── risk/            # Normalizer, cash-flow classifier, DTI ratios, Monte Carlo, and demo ML scorer
+│   └── utils/           # Sensitive data masking helpers
+├── data/
+│   ├── policies/        # Synthetic underwriting policy markdown documents
+│   └── synthetic/       # Generated synthetic applicant packages (clean, inconsistent, high-debt)
+├── scripts/             # Synthetic document generator and underwriting evaluation benchmark
+├── tests/               # Unit and FastAPI integration test suites
+├── ARCHITECTURE.md
+├── Dockerfile.api
+├── docker-compose.yml
+└── Makefile
+```
+
+---
+
+## Getting Started
 
 ### Prerequisites
 - Python `3.11` or `3.12`
-- `tesseract` (`brew install tesseract` on macOS)
-- Optional for live local LLM reasoning: [Ollama](https://ollama.com) with `ollama pull llama3.2:3b`
+- `tesseract` (`brew install tesseract` on macOS, `apt-get install tesseract-ocr` on Linux)
+- Optional for LLM-assisted reasoning: [Ollama](https://ollama.com) with `ollama pull llama3.2:3b`
 
 ### Setup & Verification
 ```bash
@@ -64,18 +103,18 @@ make lint
 # Run reproducible synthetic evaluation benchmark
 make eval
 
-# Start FastAPI server locally on port 8000
+# Start FastAPI server on port 8000
 make demo
 ```
 
 ---
 
-## Docker & Host Ollama Configuration
+## Docker Deployment
 
-`docker-compose.yml` is tuned for an **8 GB MacBook Air** as a single multi-arch container (`lendflow-api`, `mem_limit: 768m`, `cpus: 1.5`) with embedded persistent ChromaDB (`chroma_data` volume) and host Ollama routing (`http://host.docker.internal:11434`):
+`docker-compose.yml` packages the application as a multi-arch container (`lendflow-api`, `mem_limit: 768m`, `cpus: 1.5`) with persistent ChromaDB storage (`chroma_data` volume) and configurable Ollama routing (`http://host.docker.internal:11434`):
 
 ```bash
-# Ensure host Ollama is running if testing live LLM mode:
+# Optional: start Ollama if running with live LLM reasoning
 # ollama serve && ollama pull llama3.2:3b
 
 docker compose up -d --build
@@ -84,7 +123,7 @@ curl -s http://localhost:8000/health | python3 -m json.tool
 
 Key environment variables (see [`.env.example`](.env.example)):
 - `LLM_PROVIDER=ollama` (`ollama | openai | mock`)
-- `OLLAMA_BASE_URL=http://localhost:11434` (auto-set to `http://host.docker.internal:11434` inside Docker)
+- `OLLAMA_BASE_URL=http://localhost:11434` (`http://host.docker.internal:11434` inside Docker)
 - `OLLAMA_MODEL=llama3.2:3b`
 - `POLICY_CORPUS_DIR=./data/policies`
 - `CHROMA_PERSIST_DIR=./chroma_db`
@@ -96,9 +135,9 @@ Key environment variables (see [`.env.example`](.env.example)):
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/health` | Service health, Tesseract availability, configured LLM provider/model |
-| `POST` | `/api/v1/applications/extract` | Phase 1 upload-to-extraction (classification, OCR, masked schemas, cross-doc checks) |
-| `POST` | `/api/v1/applications/analyze` | Phase 2 deterministic financial analysis from `ExtractionResponse` JSON |
-| `POST` | `/api/v1/applications/extract-and-analyze` | Combined Phase 1 + Phase 2 upload workflow |
+| `POST` | `/api/v1/applications/extract` | Upload-to-extraction (classification, OCR, masked schemas, cross-doc checks) |
+| `POST` | `/api/v1/applications/analyze` | Deterministic financial analysis from `ExtractionResponse` JSON |
+| `POST` | `/api/v1/applications/extract-and-analyze` | Combined document extraction and financial analysis workflow |
 | `POST` | `/api/v1/applications/underwrite` | Full 5-agent orchestrated underwriting returning `UnderwritingReport` |
 
 ### Full Multi-Agent Underwriting Example (`curl`)
@@ -115,7 +154,7 @@ curl -s -X POST http://localhost:8000/api/v1/applications/underwrite \
   -F "files=@data/synthetic/pkg_clean_001/itr_fy2025.pdf" | python3 -m json.tool
 ```
 
-Set `-F "use_llm=true"` when `ollama serve` is running locally with `llama3.2:3b`. If Ollama is unavailable, agents automatically fall back to deterministic mode and record `used_fallback: true` in the response and `execution_trace`.
+Set `-F "use_llm=true"` when Ollama is running with `llama3.2:3b`. If Ollama is unavailable, agents automatically fall back to deterministic mode and record `used_fallback: true` in the response and `execution_trace`.
 
 ---
 
@@ -126,7 +165,7 @@ Demonstration policies live under `data/policies/`:
 - [`POL-DOC-2026_v1.0.md`](data/policies/POL-DOC-2026_v1.0.md) — Required documents and cross-document consistency rules
 - [`POL-RISK-2026_v1.0.md`](data/policies/POL-RISK-2026_v1.0.md) — Liquidity reserve buffer, non-earned inflow exclusions, and stress escalation
 
-[`PolicyVectorStore`](backend/rag/store.py) parses section headers into stable IDs (`{policy_doc_id}::{section_id}::{policy_version}`) and upserts them into persistent local ChromaDB using offline `HashingVectorizer` embeddings. Retrieved verbatim excerpts (`retrieved_clauses`) are kept strictly separate from compliance interpretations (`compliance_assessments`).
+[`PolicyVectorStore`](backend/rag/store.py) parses section headers into stable IDs (`{policy_doc_id}::{section_id}::{policy_version}`) and upserts them into persistent ChromaDB using offline `HashingVectorizer` embeddings. Retrieved verbatim excerpts (`retrieved_clauses`) are kept strictly separate from compliance interpretations (`compliance_assessments`).
 
 ---
 
@@ -142,7 +181,7 @@ Demonstration policies live under `data/policies/`:
 | `missing_bank_statement` | `Request Additional Information` | `Request Additional Information` | `None` (`insufficient`) | `insufficient_data` | `0.1581` | `444.70` |
 | `missing_payslip` | `Request Additional Information` | `Request Additional Information` | `0.0` (`confirmed_zero`) | `low` | `0.0004` | `442.40` |
 
-**Measured aggregate metrics (`make eval`, Apple Silicon MacBook Air):**
+**Benchmark metrics (`make eval`):**
 - **Evaluation mode:** `deterministic_and_mocked_fallback` (`synthetic_only: true`)
 - **Decision consistency against expected synthetic scenario rules:** `5/5` (`1.0`)
 - **Human review enforced (`human_review_required=True`):** `5/5` (`true`)
